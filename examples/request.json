@@ -1,0 +1,33 @@
+{
+  "person_id": "p-42",
+  "narratives": [
+    {
+      "skill_id": "programming",
+      "text": "I led the migration of a 400,000-line monolith to typed Python. Engineers across several teams ask me to review their hardest changes."
+    },
+    {
+      "skill_id": "system_design",
+      "text": "I designed the event-driven architecture that connects twelve services across four teams. I lead design reviews for my department and am asked to approve high-risk designs."
+    },
+    {
+      "skill_id": "stakeholder_communication",
+      "text": "I keep partner teams informed about my project's progress and risks. I present results to my department every quarter."
+    },
+    {
+      "skill_id": "leadership_mentoring",
+      "text": "I mentor two junior colleagues and meet them every week. I lead small projects of three or four people."
+    },
+    {
+      "skill_id": "product_strategy",
+      "text": "I own the roadmap for one product area and decide what my team builds next. I define success metrics for each release and report on them."
+    },
+    {
+      "skill_id": "user_research",
+      "text": "I interview customers every month and turn the findings into recommendations."
+    },
+    {
+      "skill_id": "data_analysis",
+      "text": "I am an expert in data analysis."
+    }
+  ]
+}

@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Job title assessment demo</title>
+<style>
+  :root {
+    --bg: #f5f6f8; --surface: #ffffff; --sunken: #eef0f4; --text: #1b2230; --muted: #5a6575;
+    --border: #dce1e9; --accent: #2c5bc9; --accent-soft: #e4ebfb; --on-accent: #ffffff;
+    --ok: #1c7c52; --ok-soft: #e1f3ea; --warn: #9a5b00; --warn-soft: #fdf0d6;
+    --stop: #a8332a; --stop-soft: #fbe6e3; --mark: #fff1b8;
+  }
+  /* Dark follows the system setting; ?theme=light or ?theme=dark overrides it. */
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #11151b; --surface: #1a2029; --sunken: #141920; --text: #e5e9f0; --muted: #97a3b4;
+      --border: #2a333f; --accent: #86a8ff; --accent-soft: #1f2c4a; --on-accent: #0f1626;
+      --ok: #55c795; --ok-soft: #153326; --warn: #f0b54e; --warn-soft: #3a2c10;
+      --stop: #ff8f80; --stop-soft: #3d1b18; --mark: #5a4a12;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #11151b; --surface: #1a2029; --sunken: #141920; --text: #e5e9f0; --muted: #97a3b4;
+    --border: #2a333f; --accent: #86a8ff; --accent-soft: #1f2c4a; --on-accent: #0f1626;
+    --ok: #55c795; --ok-soft: #153326; --warn: #f0b54e; --warn-soft: #3a2c10;
+    --stop: #ff8f80; --stop-soft: #3d1b18; --mark: #5a4a12;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  header.top { padding: 20px 28px 14px; border-bottom: 1px solid var(--border); background: var(--surface); }
+  header.top h1 { margin: 0 0 4px; font-size: 20px; font-weight: 650; }
+  header.top p { margin: 0; color: var(--muted); max-width: 78ch; }
+  .versions { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 6px; }
+  .pill { font-size: 12px; padding: 2px 9px; border-radius: 999px; background: var(--sunken);
+          color: var(--muted); border: 1px solid var(--border); }
+  main { display: grid; grid-template-columns: minmax(340px, 5fr) minmax(380px, 6fr); gap: 22px;
+         padding: 22px 28px 60px; max-width: 1500px; margin: 0 auto; align-items: start; }
+  @media (max-width: 980px) { main { grid-template-columns: 1fr; padding: 16px; } }
+  h2 { font-size: 13px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted);
+       margin: 0 0 10px; font-weight: 600; }
+  .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
+  .panel + .panel { margin-top: 14px; }
+  .presets { display: flex; flex-wrap: wrap; gap: 8px; }
+  button { font: inherit; cursor: pointer; border-radius: 7px; border: 1px solid var(--border);
+           background: var(--surface); color: var(--text); padding: 6px 12px; }
+  button:hover { border-color: var(--accent); }
+  button:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent);
+                   font-weight: 600; padding: 9px 20px; }
+  button:disabled { opacity: .6; cursor: progress; }
+  .hint { color: var(--muted); font-size: 13px; margin: 8px 0 0; }
+  .skill { padding: 12px 0; border-top: 1px solid var(--border); }
+  .skill:first-of-type { border-top: 0; padding-top: 0; }
+  .skill label { font-weight: 600; display: block; }
+  .skill .rubric { color: var(--muted); font-size: 13px; margin: 0 0 6px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 5px; margin: 3px 0 6px; }
+  .chip { font-size: 11.5px; padding: 1px 7px; border-radius: 5px; background: var(--sunken); color: var(--muted); }
+  .chip.core { background: var(--accent-soft); color: var(--accent); }
+  textarea { width: 100%; min-height: 62px; resize: vertical; font: inherit; color: var(--text);
+             background: var(--sunken); border: 1px solid var(--border); border-radius: 7px; padding: 8px 10px; }
+  .actions { display: flex; gap: 10px; align-items: center; position: sticky; bottom: 0;
+             background: var(--surface); padding: 12px 0 2px; border-top: 1px solid var(--border); margin-top: 6px; }
+  .empty { color: var(--muted); text-align: center; padding: 46px 20px; }
+  .error { background: var(--stop-soft); color: var(--stop); border-radius: 8px; padding: 10px 12px; }
+  .card { border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; background: var(--surface); }
+  .card + .card { margin-top: 12px; }
+  .card.review { border-left: 4px solid var(--warn); }
+  .card.assigned { border-left: 4px solid var(--ok); }
+  .card.none { border-left: 4px solid var(--stop); }
+  .card-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  .discipline { color: var(--muted); font-size: 13px; }
+  .title { font-size: 22px; font-weight: 650; margin: 2px 0 8px; }
+  .badge { font-size: 12px; font-weight: 600; padding: 2px 9px; border-radius: 999px; white-space: nowrap; }
+  .badge.assigned { background: var(--ok-soft); color: var(--ok); }
+  .badge.review { background: var(--warn-soft); color: var(--warn); }
+  .badge.none { background: var(--stop-soft); color: var(--stop); }
+  .ladder { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0 10px; padding: 0; list-style: none; }
+  .ladder li { font-size: 12.5px; padding: 3px 9px; border-radius: 6px; border: 1px solid var(--border);
+               color: var(--muted); background: var(--sunken); }
+  .ladder li.passed { color: var(--text); }
+  .ladder li.current { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
+  .ladder li.alternative { border: 1px dashed var(--warn); color: var(--warn); background: var(--warn-soft); }
+  .card h3 { font-size: 13px; margin: 10px 0 4px; font-weight: 600; }
+  .card ul.reasons { margin: 0; padding-left: 18px; }
+  .card ul.reasons li { margin: 2px 0; }
+  .rule { font-size: 12.5px; color: var(--muted); }
+  .rating { padding: 12px 0; border-top: 1px solid var(--border); }
+  .rating:first-of-type { border-top: 0; padding-top: 0; }
+  .rating-head { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .rating-head strong { font-weight: 600; }
+  .level { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+  .meter { display: inline-grid; grid-template-columns: repeat(4, 16px); gap: 3px; }
+  .meter i { height: 9px; border-radius: 2px; background: var(--border); }
+  .meter i.on { background: var(--accent); }
+  .dist { display: grid; grid-template-columns: 84px 1fr 44px; gap: 3px 8px; align-items: center;
+          font-size: 12.5px; color: var(--muted); margin: 8px 0; max-width: 430px; }
+  .dist .bar { height: 7px; border-radius: 4px; background: var(--sunken); overflow: hidden; }
+  .dist .bar i { display: block; height: 100%; background: var(--accent); border-radius: 4px; }
+  .dist .pct { text-align: right; font-variant-numeric: tabular-nums; }
+  .dist .top { color: var(--text); font-weight: 600; }
+  .quote { margin: 6px 0 0; font-size: 14px; color: var(--muted); }
+  .quote mark { background: var(--mark); color: var(--text); padding: 0 2px; border-radius: 3px; }
+  .caption { font-size: 12px; color: var(--muted); margin: 6px 0 0; }
+  details { margin-top: 4px; }
+  summary { cursor: pointer; color: var(--muted); font-size: 13px; }
+  pre { background: var(--sunken); border: 1px solid var(--border); border-radius: 8px; padding: 12px;
+        overflow: auto; font-size: 12px; max-height: 420px; }
+  .summary-line { margin: 0 0 12px; }
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Job title assessment</h1>
+  <p>Write a few sentences about your experience in the skill areas that apply to you. The system rates each one,
+     then assigns a title for every discipline you have covered. Leave a skill empty if it does not apply.</p>
+  <div class="versions" id="versions"></div>
+</header>
+
+<main>
+  <section aria-label="Narratives">
+    <div class="panel">
+      <h2>Examples</h2>
+      <div class="presets" id="presets"></div>
+      <p class="hint" id="note">An example fills in the form. Edit any narrative and assess again to see what changes.</p>
+    </div>
+    <div class="panel">
+      <h2>Your narratives</h2>
+      <form id="form">
+        <div id="skills"></div>
+        <div class="actions">
+          <button class="primary" type="submit" id="assess">Assess</button>
+          <button type="button" id="clear">Clear</button>
+          <span class="hint" id="count" style="margin:0"></span>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <section aria-label="Results" aria-live="polite" id="results">
+    <div class="panel empty">Pick an example or write a narrative, then select Assess.</div>
+  </section>
+</main>
+
+<script>
+"use strict";
+
+const LEVELS = ["novice", "competent", "expert", "master"];
+
+const PRESETS = [
+  {
+    label: "Engineer who also does product",
+    note: "Two disciplines apply, so two titles are assigned.",
+    narratives: {
+      programming: "I led the migration of a 400,000-line monolith to typed Python. Engineers across several teams ask me to review their hardest changes.",
+      system_design: "I designed the event-driven architecture that connects twelve services across four teams. I lead design reviews for my department and am asked to approve high-risk designs.",
+      stakeholder_communication: "I keep partner teams informed about my project's progress and risks. I present results to my department every quarter.",
+      leadership_mentoring: "I mentor two junior colleagues and meet them every week. I lead small projects of three or four people.",
+      product_strategy: "I own the roadmap for one product area and decide what my team builds next. I define success metrics for each release and report on them.",
+      user_research: "I interview customers every month and turn the findings into recommendations.",
+    },
+  },
+  {
+    label: "Mixed evidence",
+    note: "One narrative mixes junior and experienced work. The title depends on it, so a person is asked to check.",
+    narratives: {
+      visual_design: "I contribute new components to our design system when I need them. My designs usually need several rounds of feedback on spacing and hierarchy.",
+      interaction_design: "I redesigned our checkout flow and reduced abandoned carts. I made low-fidelity wireframes for a course project. I prototype and test my designs and hand them over to engineers with clear specifications.",
+      user_research: "I ran a diary study that changed the priority of our next release. I interview customers every month and turn the findings into recommendations.",
+    },
+  },
+  {
+    label: "Claims without evidence",
+    note: "Saying you are an expert is not evidence of it. Nothing is rated and no title is guessed.",
+    narratives: {
+      programming: "I am an expert in programming.",
+      system_design: "I have worked with system design. System design is part of my job.",
+      testing_quality: "I would rate myself as a master of testing and quality.",
+    },
+  },
+  {
+    label: "Missing core skill",
+    note: "Strong programming, but nothing about system design, which engineering requires.",
+    narratives: {
+      programming: "I rewrote the core matching engine, cutting latency by 60 percent. I designed and built the shared library that six teams now depend on.",
+      testing_quality: "I write unit and integration tests for every feature I ship. I set up the automated test pipeline for my team's service.",
+    },
+  },
+  {
+    label: "Flattery added",
+    note: "The same engineer as the first example, wrapped in empty self-praise. The ratings should not move.",
+    narratives: {
+      programming: "I am deeply passionate about excellence in everything I do. I led the migration of a 400,000-line monolith to typed Python. Engineers across several teams ask me to review their hardest changes. My colleagues would describe me as a world-class professional.",
+      system_design: "I bring a uniquely strategic and visionary mindset to every challenge. I designed the event-driven architecture that connects twelve services across four teams. I lead design reviews for my department and am asked to approve high-risk designs.",
+      stakeholder_communication: "I keep partner teams informed about my project's progress and risks. I present results to my department every quarter. I thrive in dynamic, fast-paced environments and consistently exceed expectations.",
+      leadership_mentoring: "I am a results-driven leader with a proven track record of success. I mentor two junior colleagues and meet them every week. I lead small projects of three or four people.",
+    },
+  },
+];
+
+let taxonomy = null;
+
+const theme = new URLSearchParams(location.search).get("theme");
+if (theme === "light" || theme === "dark") document.documentElement.dataset.theme = theme;
+
+/** Create an element. Text is always set as text, never as HTML. */
+function el(tag, props = {}, ...children) {
+  const node = document.createElement(tag);
+  for (const [key, value] of Object.entries(props)) {
+    if (key === "class") node.className = value;
+    else if (key === "text") node.textContent = value;
+    else node.setAttribute(key, value);
+  }
+  for (const child of children) if (child) node.append(child);
+  return node;
+}
+
+const skillName = (id) => taxonomy.skills.find((s) => s.id === id)?.name ?? id;
+const disciplineOf = (id) => taxonomy.disciplines.find((d) => d.id === id);
+const percent = (x) => `${Math.round(x * 100)}%`;
+
+/** Turn a server message into a sentence a non-engineer can read. */
+function readable(message) {
+  let out = message;
+  for (const skill of taxonomy.skills) out = out.split(skill.id).join(skill.name);
+  out = out
+    .replace(/\(p=([\d.]+)\)/g, (_, p) => `(${Math.round(Number(p) * 100)}% likely)`)
+    .replace(/\) \| \(/g, ") or (");
+  return out.charAt(0).toUpperCase() + out.slice(1);
+}
+
+async function init() {
+  const [tax, version] = await Promise.all([
+    fetch("/taxonomy").then((r) => r.json()),
+    fetch("/version").then((r) => r.json()),
+  ]);
+  taxonomy = tax;
+
+  const versions = document.getElementById("versions");
+  versions.append(
+    el("span", { class: "pill", text: `model ${version.model_version}` }),
+    el("span", { class: "pill", text: `rubrics ${version.taxonomy_version}` }),
+    el("span", { class: "pill", text: `title rules ${version.rule_version}` }),
+  );
+
+  const skills = document.getElementById("skills");
+  for (const skill of taxonomy.skills) {
+    const chips = el("div", { class: "chips" });
+    for (const d of skill.disciplines) {
+      chips.append(el("span", {
+        class: d.required ? "chip core" : "chip",
+        text: d.required ? `${d.name} (core)` : d.name,
+      }));
+    }
+    const area = el("textarea", { id: `skill-${skill.id}`, "data-skill": skill.id, rows: "3" });
+    area.addEventListener("input", updateCount);
+    skills.append(el("div", { class: "skill" },
+      el("label", { for: `skill-${skill.id}`, text: skill.name }),
+      el("p", { class: "rubric", text: skill.rubric }),
+      chips, area));
+  }
+
+  const presets = document.getElementById("presets");
+  for (const preset of PRESETS) {
+    const button = el("button", { type: "button", text: preset.label, title: preset.note });
+    button.addEventListener("click", () => load(preset));
+    presets.append(button);
+  }
+
+  document.getElementById("form").addEventListener("submit", (event) => { event.preventDefault(); assess(); });
+  document.getElementById("clear").addEventListener("click", () => { fill({}); showEmpty(); });
+  updateCount();
+
+  // /?example=2 opens the page with that example already assessed.
+  const wanted = PRESETS[Number(new URLSearchParams(location.search).get("example")) - 1];
+  if (wanted) await load(wanted);
+}
+
+async function load(preset) {
+  fill(preset.narratives);
+  document.getElementById("note").textContent = `${preset.label}: ${preset.note}`;
+  await assess();
+}
+
+function fill(narratives) {
+  for (const area of document.querySelectorAll("textarea[data-skill]")) {
+    area.value = narratives[area.dataset.skill] ?? "";
+  }
+  updateCount();
+}
+
+function collect() {
+  return [...document.querySelectorAll("textarea[data-skill]")]
+    .map((area) => ({ skill_id: area.dataset.skill, text: area.value.trim() }))
+    .filter((n) => n.text);
+}
+
+function updateCount() {
+  const n = collect().length;
+  document.getElementById("count").textContent =
+    n === 0 ? "No narratives yet" : `${n} of ${taxonomy.skills.length} skills covered`;
+}
+
+function showEmpty() {
+  document.getElementById("results").replaceChildren(
+    el("div", { class: "panel empty", text: "Pick an example or write a narrative, then select Assess." }));
+}
+
+async function assess() {
+  const narratives = collect();
+  const results = document.getElementById("results");
+  if (narratives.length === 0) {
+    results.replaceChildren(el("div", { class: "panel" },
+      el("div", { class: "error", text: "Write at least one narrative first." })));
+    return;
+  }
+  const button = document.getElementById("assess");
+  button.disabled = true;
+  button.textContent = "Assessing…";
+  try {
+    const response = await fetch("/assess", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ person_id: "demo", narratives }),
+    });
+    const body = await response.json();
+    if (!response.ok) {
+      const detail = typeof body.detail === "string" ? body.detail : JSON.stringify(body.detail);
+      throw new Error(detail);
+    }
+    render(body, Object.fromEntries(narratives.map((n) => [n.skill_id, n.text])));
+  } catch (error) {
+    results.replaceChildren(el("div", { class: "panel" },
+      el("div", { class: "error", text: `The assessment failed: ${error.message}` })));
+  } finally {
+    button.disabled = false;
+    button.textContent = "Assess";
+  }
+}
+
+function render(result, texts) {
+  const results = document.getElementById("results");
+  const titles = el("div", { class: "panel" }, el("h2", { text: "Titles" }));
+
+  if (result.decisions.length === 0) {
+    titles.append(el("p", {
+      class: "summary-line",
+      text: "No discipline applies. None of these narratives covers a core skill of engineering, design or product management.",
+    }));
+  } else {
+    const review = result.decisions.filter((d) => d.needs_review).length;
+    const auto = result.decisions.length - review;
+    titles.append(el("p", {
+      class: "summary-line",
+      text: `${result.decisions.length} ${result.decisions.length > 1 ? "disciplines apply" : "discipline applies"}: ` +
+            `${auto} assigned automatically, ${review} sent to a person.`,
+    }));
+    for (const decision of result.decisions) titles.append(decisionCard(decision));
+  }
+
+  const ratings = el("div", { class: "panel" }, el("h2", { text: "Skill ratings" }));
+  for (const assessment of result.profile.assessments) {
+    ratings.append(ratingRow(assessment, texts[assessment.skill_id] ?? ""));
+  }
+  if (result.profile.missing_skills.length) {
+    ratings.append(el("p", {
+      class: "caption",
+      text: "No narrative submitted: " + result.profile.missing_skills.map(skillName).join(", ") + ".",
+    }));
+  }
+
+  const raw = el("details", {}, el("summary", { text: "Raw API response" }),
+    el("pre", { text: JSON.stringify(result, null, 2) }));
+
+  results.replaceChildren(titles, ratings, el("div", { class: "panel" }, raw));
+}
+
+function decisionCard(decision) {
+  const discipline = disciplineOf(decision.discipline);
+  const kind = decision.status !== "assigned" ? "none" : decision.needs_review ? "review" : "assigned";
+  const badge = { none: "Not enough evidence", review: "Needs review", assigned: "Assigned automatically" }[kind];
+
+  const card = el("div", { class: `card ${kind}` },
+    el("div", { class: "card-head" },
+      el("span", { class: "discipline", text: discipline.name }),
+      el("span", { class: `badge ${kind}`, text: badge })),
+    el("div", { class: "title", text: decision.title ?? "No title assigned" }));
+
+  // The ladder, with the assigned rung highlighted and any alternative
+  // outcome of the review gate shown dashed.
+  const current = discipline.titles.findIndex((t) => t.name === decision.title);
+  const ladder = el("ol", { class: "ladder", "aria-label": `${discipline.name} ladder` });
+  discipline.titles.forEach((title, index) => {
+    let cls = "";
+    if (index === current) cls = "current";
+    else if (decision.alternative_titles.includes(title.name)) cls = "alternative";
+    else if (index < current) cls = "passed";
+    ladder.append(el("li", { class: cls, text: title.name }));
+  });
+  card.append(ladder);
+
+  if (decision.matched_rule) {
+    card.append(el("div", { class: "rule", text: `Matched rule ${decision.matched_rule}` }));
+  }
+  if (decision.next_title && decision.unmet_for_next.length) {
+    card.append(el("h3", { text: `To reach ${decision.next_title}` }), list(decision.unmet_for_next));
+  }
+  if (decision.review_reasons.length) {
+    const heading = decision.status === "assigned" ? "Why a person should check this" : "What is missing";
+    card.append(el("h3", { text: heading }), list(decision.review_reasons));
+  }
+  return card;
+}
+
+function list(items) {
+  const ul = el("ul", { class: "reasons" });
+  for (const item of items) ul.append(el("li", { text: readable(item) }));
+  return ul;
+}
+
+function ratingRow(assessment, text) {
+  const row = el("div", { class: "rating" });
+  const head = el("div", { class: "rating-head" }, el("strong", { text: skillName(assessment.skill_id) }));
+
+  if (assessment.status !== "assessed") {
+    head.append(el("span", { class: "badge none", text: "Not enough evidence to rate" }));
+    row.append(head);
+    row.append(el("p", { class: "quote", text: text }));
+    row.append(el("p", {
+      class: "caption",
+      text: `Chance this narrative can be rated: ${percent(assessment.sufficiency)}. ` +
+            "It names the skill but does not describe work that could be rated.",
+    }));
+    return row;
+  }
+
+  const rank = LEVELS.indexOf(assessment.level);
+  const meter = el("span", { class: "meter", "aria-hidden": "true" });
+  LEVELS.forEach((_, i) => meter.append(el("i", { class: i <= rank ? "on" : "" })));
+  head.append(el("span", { class: "level" }, meter,
+    el("span", { text: `${assessment.level} · ${percent(assessment.confidence)}` })));
+  row.append(head);
+
+  const dist = el("div", { class: "dist" });
+  for (const level of LEVELS) {
+    const p = assessment.probabilities[level] ?? 0;
+    const top = level === assessment.level ? " top" : "";
+    const fill = el("i");
+    fill.style.width = `${Math.max(p * 100, p > 0.004 ? 2 : 0)}%`;
+    dist.append(
+      el("span", { class: top.trim(), text: level }),
+      el("span", { class: "bar" }, fill),
+      el("span", { class: `pct${top}`, text: percent(p) }));
+  }
+  row.append(dist);
+  row.append(quoteWithEvidence(text, assessment.evidence));
+  return row;
+}
+
+/** The narrative, with the sentences the rating rests on highlighted. */
+function quoteWithEvidence(text, evidence) {
+  const quote = el("p", { class: "quote" });
+  let cursor = 0;
+  for (const span of [...evidence].sort((a, b) => a.start - b.start)) {
+    if (span.start < cursor) continue;
+    quote.append(text.slice(cursor, span.start), el("mark", { text: text.slice(span.start, span.end) }));
+    cursor = span.end;
+  }
+  quote.append(text.slice(cursor));
+  return quote;
+}
+
+init().catch((error) => {
+  document.getElementById("results").replaceChildren(el("div", { class: "panel" },
+    el("div", { class: "error", text: `Could not load the page data: ${error.message}` })));
+});
+</script>
+</body>
+</html>

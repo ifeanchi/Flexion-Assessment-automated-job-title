@@ -1,0 +1,50 @@
+# Skill taxonomy and rubrics.
+#
+# The real system has about 40 skill areas. The prototype carries 10, spread
+# over three disciplines plus two shared areas, which is enough to exercise
+# many-to-many skill/discipline mappings.
+#
+# The rubric text is model input: the classifier reads "skill + rubric" next to
+# the narrative. Changing a rubric therefore changes model behaviour, so bump
+# `version` and re-run the evaluation gate when you edit one.
+version: "1.0.0"
+
+levels: [novice, competent, expert, master]
+
+level_definitions:
+  novice: Learning the skill. Works on small, well-defined tasks with guidance.
+  competent: Delivers typical work independently and reliably.
+  expert: Handles ambiguous, high-stakes work, leads others and is the person people consult.
+  master: Shapes how the organisation or the field practises the skill.
+
+skills:
+  programming:
+    name: Programming
+    rubric: Writing, reviewing and maintaining production code.
+  system_design:
+    name: System design
+    rubric: Designing services, data models and interfaces that scale and stay operable.
+  testing_quality:
+    name: Testing and quality
+    rubric: Test strategy, automation, release safety and incident prevention.
+  visual_design:
+    name: Visual design
+    rubric: Typography, layout, colour and design-system craft.
+  interaction_design:
+    name: Interaction design
+    rubric: Flows, prototypes and usable interface behaviour.
+  user_research:
+    name: User research
+    rubric: Planning and running research and turning findings into decisions.
+  product_strategy:
+    name: Product strategy
+    rubric: Setting product direction, positioning and prioritisation.
+  data_analysis:
+    name: Data analysis
+    rubric: Metrics, experiments and evidence-based decisions.
+  stakeholder_communication:
+    name: Stakeholder communication
+    rubric: Aligning people, writing clearly and managing expectations.
+  leadership_mentoring:
+    name: Leadership and mentoring
+    rubric: Growing others, leading teams and setting direction.

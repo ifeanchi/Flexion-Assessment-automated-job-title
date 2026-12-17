@@ -1,0 +1,146 @@
+# Title ladders. This file is company policy, not a model: it is reviewed and
+# versioned like code, and can change without retraining anything.
+#
+# For each discipline:
+#   eligibility.required_skills      core skills that must be assessed before any
+#                                    title is assigned
+#   eligibility.minimum_assessed     how many of the discipline's skills must be
+#                                    assessed in total
+#   skills                           every skill the ladder may look at
+#   titles                           rungs, lowest first
+#
+# A rung is satisfied when every `all_of` threshold is met and, if `any_of` is
+# present, at least one of its alternatives is fully met. Thresholds are minimum
+# levels. The assigned title is the highest satisfied rung.
+#
+# Rungs must be nested: any profile that satisfies a rung must satisfy every
+# rung below it. The loader checks this exhaustively and refuses a config that
+# breaks it, because nesting is what guarantees that raising a skill level can
+# never lower a title.
+version: "1.0.0"
+
+disciplines:
+  engineering:
+    name: Engineering
+    eligibility:
+      required_skills: [programming, system_design]
+      minimum_assessed: 2
+    skills:
+      - programming
+      - system_design
+      - testing_quality
+      - data_analysis
+      - stakeholder_communication
+      - leadership_mentoring
+    titles:
+      - id: ENG-1
+        name: Junior Engineer
+        all_of: {programming: novice}
+      - id: ENG-2
+        name: Engineer
+        all_of: {programming: competent, system_design: novice}
+      - id: ENG-3
+        name: Senior Engineer
+        all_of: {programming: expert, system_design: competent}
+        any_of:
+          - {testing_quality: competent}
+          - {leadership_mentoring: competent}
+      - id: ENG-4
+        name: Staff Engineer
+        all_of:
+          programming: expert
+          system_design: expert
+          leadership_mentoring: competent
+          stakeholder_communication: competent
+      - id: ENG-5
+        name: Principal Engineer
+        all_of:
+          programming: expert
+          system_design: master
+          leadership_mentoring: expert
+          stakeholder_communication: expert
+
+  design:
+    name: Design
+    eligibility:
+      required_skills: [visual_design, interaction_design]
+      minimum_assessed: 2
+    skills:
+      - visual_design
+      - interaction_design
+      - user_research
+      - stakeholder_communication
+      - leadership_mentoring
+    titles:
+      - id: DES-1
+        name: Junior Designer
+        any_of:
+          - {visual_design: novice}
+          - {interaction_design: novice}
+      - id: DES-2
+        name: Designer
+        all_of: {visual_design: novice, interaction_design: novice}
+        any_of:
+          - {visual_design: competent}
+          - {interaction_design: competent}
+      - id: DES-3
+        name: Senior Designer
+        all_of: {visual_design: competent, interaction_design: competent, user_research: novice}
+        any_of:
+          - {visual_design: expert}
+          - {interaction_design: expert}
+      - id: DES-4
+        name: Staff Designer
+        all_of:
+          visual_design: expert
+          interaction_design: expert
+          user_research: competent
+          stakeholder_communication: competent
+      - id: DES-5
+        name: Principal Designer
+        all_of:
+          visual_design: expert
+          interaction_design: expert
+          user_research: competent
+          stakeholder_communication: expert
+          leadership_mentoring: expert
+        any_of:
+          - {visual_design: master}
+          - {interaction_design: master}
+
+  product_management:
+    name: Product Management
+    eligibility:
+      required_skills: [product_strategy]
+      minimum_assessed: 3
+    skills:
+      - product_strategy
+      - user_research
+      - data_analysis
+      - stakeholder_communication
+      - leadership_mentoring
+    titles:
+      - id: PM-1
+        name: Associate Product Manager
+        all_of: {product_strategy: novice}
+      - id: PM-2
+        name: Product Manager
+        all_of: {product_strategy: competent, stakeholder_communication: novice}
+        any_of:
+          - {user_research: novice}
+          - {data_analysis: novice}
+      - id: PM-3
+        name: Senior Product Manager
+        all_of: {product_strategy: expert, stakeholder_communication: competent}
+        any_of:
+          - {user_research: competent}
+          - {data_analysis: competent}
+      - id: PM-4
+        name: Principal Product Manager
+        all_of:
+          product_strategy: master
+          stakeholder_communication: expert
+          leadership_mentoring: expert
+        any_of:
+          - {user_research: expert}
+          - {data_analysis: expert}
